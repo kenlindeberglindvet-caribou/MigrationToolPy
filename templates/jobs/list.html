@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Jobs - Migration Tool{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Jobs</h1>
+    <a href="{{ url_for('jobs_new') }}" class="btn btn-primary">
+        <i class="bi bi-play-fill me-2"></i>New Job
+    </a>
+</div>
+
+{% if jobs %}
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mapping</th>
+                    <th>Input File</th>
+                    <th>Status</th>
+                    <th>Progress</th>
+                    <th>Success/Failed</th>
+                    <th>Started</th>
+                    <th style="width: 120px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td>{{ job.mapping_name }}</td>
+                    <td><code>{{ job.input_file_path.split('/')[-1].split('\\')[-1] }}</code></td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if job.status == JobStatus.COMPLETED else 'primary' if job.status == JobStatus.RUNNING else 'danger' if job.status == JobStatus.FAILED else 'secondary' }}">
+                            {{ job.status.value }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if job.total_rows > 0 %}
+                        {% set percent = (job.processed_rows * 100 / job.total_rows)|int %}
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                <div class="progress-bar {{ 'bg-warning' if job.failed_rows > 0 else '' }}" style="width: {{ percent }}%"></div>
+                            </div>
+                            <small>{{ percent }}%</small>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="text-success">{{ job.successful_rows }}</span> /
+                        <span class="text-danger">{{ job.failed_rows }}</span>
+                    </td>
+                    <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '-' }}</td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('jobs_details', id=job.id) }}" class="btn btn-outline-primary" title="Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if job.status == JobStatus.COMPLETED and job.failed_rows > 0 %}
+                            <a href="{{ url_for('reconciliation', job_id=job.id) }}" class="btn btn-outline-warning" title="Reconcile">
+                                <i class="bi bi-clipboard-check"></i>
+                            </a>
+                            {% endif %}
+                            <form action="{{ url_for('jobs_delete', id=job.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete?')">
+                                <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-list-task fs-1 text-muted"></i>
+        <h4 class="mt-3">No jobs yet</h4>
+        <p class="text-muted">Start a new job to begin transforming CSV files to XML.</p>
+        <a href="{{ url_for('jobs_new') }}" class="btn btn-primary">
+            <i class="bi bi-play-fill me-2"></i>Start New Job
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

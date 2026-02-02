@@ -1,0 +1,15 @@
+{
+  "id": "product-status",
+  "name": "Product Status",
+  "description": "Maps product status codes to display values",
+  "values": {
+    "active": "Active",
+    "discontinued": "Discontinued",
+    "pending": "Pending Review",
+    "draft": "Draft",
+    "archived": "Archived"
+  },
+  "defaultValue": "Unknown",
+  "createdAt": "2024-01-15T10:00:00Z",
+  "modifiedAt": "2024-01-15T10:00:00Z"
+}

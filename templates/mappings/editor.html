@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mapping else 'New' }} Mapping - Migration Tool{% endblock %}
+
+{% block content %}
+<form method="POST">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>{{ 'Edit' if mapping else 'New' }} Mapping</h1>
+        <div>
+            <a href="{{ url_for('mappings_list') }}" class="btn btn-outline-secondary me-2">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg me-2"></i>Save
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">Basic Information</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" name="name" class="form-control" value="{{ mapping.name if mapping else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="2">{{ mapping.description if mapping else '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">CSV Settings</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Delimiter</label>
+                        <select name="delimiter" class="form-select" id="delimiter">
+                            <option value="," {{ 'selected' if not mapping or mapping.csv_settings.delimiter == ',' else '' }}>Comma (,)</option>
+                            <option value=";" {{ 'selected' if mapping and mapping.csv_settings.delimiter == ';' else '' }}>Semicolon (;)</option>
+                            <option value="&#9;" {{ 'selected' if mapping and mapping.csv_settings.delimiter == '\t' else '' }}>Tab</option>
+                            <option value="|" {{ 'selected' if mapping and mapping.csv_settings.delimiter == '|' else '' }}>Pipe (|)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Encoding</label>
+                        <select name="csv_encoding" class="form-select">
+                            <option value="UTF-8" {{ 'selected' if not mapping or mapping.csv_settings.encoding == 'UTF-8' else '' }}>UTF-8</option>
+                            <option value="ASCII" {{ 'selected' if mapping and mapping.csv_settings.encoding == 'ASCII' else '' }}>ASCII</option>
+                            <option value="ISO-8859-1" {{ 'selected' if mapping and mapping.csv_settings.encoding == 'ISO-8859-1' else '' }}>ISO-8859-1</option>
+                        </select>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" name="has_header" id="has_header" {{ 'checked' if not mapping or mapping.csv_settings.has_header_row else '' }}>
+                        <label class="form-check-label" for="has_header">Has Header Row</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="trim_fields" id="trim_fields" {{ 'checked' if not mapping or mapping.csv_settings.trim_fields else '' }}>
+                        <label class="form-check-label" for="trim_fields">Trim Fields</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">XML Settings</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Root Element</label>
+                        <input type="text" name="root_element" class="form-control" value="{{ mapping.xml_settings.root_element if mapping else 'Root' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Row Element</label>
+                        <input type="text" name="row_element" class="form-control" value="{{ mapping.xml_settings.row_element if mapping else 'Row' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Namespace (optional)</label>
+                        <input type="text" name="namespace" class="form-control" value="{{ mapping.xml_settings.namespace if mapping and mapping.xml_settings.namespace else '' }}">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="indent_output" id="indent_output" {{ 'checked' if not mapping or mapping.xml_settings.indent_output else '' }}>
+                        <label class="form-check-label" for="indent_output">Indent Output</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Load CSV Headers</span>
+                    <div>
+                        <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="csv_file">
+                            <option value="">-- Select file --</option>
+                            {% for file in input_files %}
+                            <option value="{{ file }}">{{ file }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadHeaders()">Load</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="headers-preview" class="text-muted small">Select a CSV file to preview columns</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Field Mappings</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="addField()">
+                        <i class="bi bi-plus-lg me-1"></i>Add Field
+                    </button>
+                </div>
+                <div class="card-body" id="fields-container">
+                    {% if mapping and mapping.fields %}
+                        {% for field in mapping.fields %}
+                        <div class="mapping-field" id="field_{{ loop.index0 }}">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Source Column</label>
+                                    <input type="text" name="field_{{ loop.index0 }}_source" class="form-control form-control-sm" value="{{ field.source_column }}">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Target Path</label>
+                                    <input type="text" name="field_{{ loop.index0 }}_target" class="form-control form-control-sm" value="{{ field.target_path }}" placeholder="Element or @attr">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small text-muted mb-1">Type</label>
+                                    <select name="field_{{ loop.index0 }}_type" class="form-select form-select-sm">
+                                        <option value="element" {{ 'selected' if field.target_type.value == 'element' else '' }}>Element</option>
+                                        <option value="attribute" {{ 'selected' if field.target_type.value == 'attribute' else '' }}>Attribute</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small text-muted mb-1">Transform</label>
+                                    <select name="field_{{ loop.index0 }}_transform" class="form-select form-select-sm">
+                                        <option value="">None</option>
+                                        <option value="uppercase" {{ 'selected' if field.transform == 'uppercase' else '' }}>Uppercase</option>
+                                        <option value="lowercase" {{ 'selected' if field.transform == 'lowercase' else '' }}>Lowercase</option>
+                                        <option value="capitalize" {{ 'selected' if field.transform == 'capitalize' else '' }}>Capitalize</option>
+                                        <option value="date:yyyy-MM-dd" {{ 'selected' if field.transform and field.transform.startswith('date:') else '' }}>Date</option>
+                                        <option value="number:N2" {{ 'selected' if field.transform and field.transform.startswith('number:') else '' }}>Number</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <label class="form-label small text-muted mb-1">&nbsp;</label>
+                                    <div>
+                                        <div class="form-check form-check-inline">
+                                            <input type="checkbox" class="form-check-input" name="field_{{ loop.index0 }}_required" {{ 'checked' if field.required else '' }}>
+                                            <label class="form-check-label small">Req</label>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeField({{ loop.index0 }})">
+                                            <i class="bi bi-x"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-2 mt-2">
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Lookup Table</label>
+                                    <select name="field_{{ loop.index0 }}_lookup" class="form-select form-select-sm">
+                                        <option value="">None</option>
+                                        {% for lookup in lookups %}
+                                        <option value="{{ lookup.id }}" {{ 'selected' if field.lookup_table_id == lookup.id else '' }}>{{ lookup.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Default Value</label>
+                                    <input type="text" name="field_{{ loop.index0 }}_default" class="form-control form-control-sm" value="{{ field.default_value or '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input type="hidden" name="field_count" id="field_count" value="{{ mapping.fields|length if mapping else 0 }}">
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let fieldCount = {{ mapping.fields|length if mapping else 0 }};
+const lookups = {{ lookups|tojson|safe if lookups else '[]' }};
+
+function addField() {
+    const container = document.getElementById('fields-container');
+    const html = `
+        <div class="mapping-field" id="field_${fieldCount}">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Source Column</label>
+                    <input type="text" name="field_${fieldCount}_source" class="form-control form-control-sm source-column">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Target Path</label>
+                    <input type="text" name="field_${fieldCount}_target" class="form-control form-control-sm" placeholder="Element or @attr">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Type</label>
+                    <select name="field_${fieldCount}_type" class="form-select form-select-sm">
+                        <option value="element">Element</option>
+                        <option value="attribute">Attribute</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Transform</label>
+                    <select name="field_${fieldCount}_transform" class="form-select form-select-sm">
+                        <option value="">None</option>
+                        <option value="uppercase">Uppercase</option>
+                        <option value="lowercase">Lowercase</option>
+                        <option value="capitalize">Capitalize</option>
+                        <option value="date:yyyy-MM-dd">Date</option>
+                        <option value="number:N2">Number</option>
+                    </select>
+                </div>
+                <div class="col-md-2 text-end">
+                    <label class="form-label small text-muted mb-1">&nbsp;</label>
+                    <div>
+                        <div class="form-check form-check-inline">
+                            <input type="checkbox" class="form-check-input" name="field_${fieldCount}_required">
+                            <label class="form-check-label small">Req</label>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeField(${fieldCount})">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-2 mt-2">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Lookup Table</label>
+                    <select name="field_${fieldCount}_lookup" class="form-select form-select-sm">
+                        <option value="">None</option>
+                        ${lookups.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Default Value</label>
+                    <input type="text" name="field_${fieldCount}_default" class="form-control form-control-sm">
+                </div>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', html);
+    fieldCount++;
+    document.getElementById('field_count').value = fieldCount;
+}
+
+function removeField(index) {
+    const field = document.getElementById(`field_${index}`);
+    if (field) field.remove();
+}
+
+function loadHeaders() {
+    const file = document.getElementById('csv_file').value;
+    const delimiter = document.getElementById('delimiter').value;
+    if (!file) return;
+
+    fetch(`/api/csv-headers?file=${encodeURIComponent(file)}&delimiter=${encodeURIComponent(delimiter)}`)
+        .then(r => r.json())
+        .then(headers => {
+            const preview = document.getElementById('headers-preview');
+            if (headers.length > 0) {
+                preview.innerHTML = '<strong>Columns:</strong> ' + headers.map(h => `<code>${h}</code>`).join(', ');
+            } else {
+                preview.innerHTML = 'No headers found';
+            }
+        });
+}
+</script>
+{% endblock %}

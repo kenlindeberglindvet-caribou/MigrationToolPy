@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Reconciliation - Migration Tool{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Reconciliation</h1>
+<p class="text-muted mb-4">Compare an externally generated results file with the original source CSV to identify differences.</p>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-upload me-2"></i>Select Files to Compare</div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Original Source CSV *</label>
+                                <select name="source_file" class="form-select" required>
+                                    <option value="">-- Select Source File --</option>
+                                    {% for file in input_files %}
+                                    <option value="{{ file }}" {{ 'selected' if selected_source == file else '' }}>{{ file }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">The original CSV file used for migration</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Results CSV *</label>
+                                <input type="file" name="results_file" class="form-control" accept=".csv" required>
+                                <small class="text-muted">The externally generated results file to compare</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Source Key Column *</label>
+                                <input type="text" name="source_key" class="form-control" value="{{ source_key or '' }}" placeholder="e.g., customer_id" required>
+                                <small class="text-muted">Column to match rows in source file</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Results Key Column *</label>
+                                <input type="text" name="results_key" class="form-control" value="{{ results_key or '' }}" placeholder="e.g., id" required>
+                                <small class="text-muted">Column to match rows in results file</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Results Status Column</label>
+                                <input type="text" name="status_column" class="form-control" value="{{ status_column or '' }}" placeholder="e.g., status">
+                                <small class="text-muted">Optional column indicating success/failure</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Success Values (comma-separated)</label>
+                        <input type="text" name="success_values" class="form-control" value="{{ success_values or 'success,ok,true,1,completed' }}" placeholder="success,ok,true">
+                        <small class="text-muted">Values in status column that indicate success</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-2"></i>Compare Files
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {% if comparison %}
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card {{ 'success' if comparison.is_reconciled else 'warning' }}">
+                    <div class="card-body text-center">
+                        {% if comparison.is_reconciled %}
+                        <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                        <h5 class="mt-2 mb-0">Reconciled</h5>
+                        {% else %}
+                        <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
+                        <h5 class="mt-2 mb-0">Mismatched</h5>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card primary">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Source Rows</h5>
+                        <h2 class="mb-0">{{ comparison.source_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card success">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Matched</h5>
+                        <h2 class="mb-0">{{ comparison.matched_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card danger">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Issues</h5>
+                        <h2 class="mb-0">{{ comparison.missing_count + comparison.failed_count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-list-check me-2"></i>Comparison Summary</div>
+            <div class="card-body">
+                <table class="table">
+                    <tbody>
+                        <tr><th>Source Row Count</th><td>{{ comparison.source_count }}</td></tr>
+                        <tr><th>Results Row Count</th><td>{{ comparison.results_count }}</td></tr>
+                        <tr><th>Matched (in both files)</th><td class="text-success">{{ comparison.matched_count }}</td></tr>
+                        {% if comparison.success_count is not none %}
+                        <tr><th>Successful (status OK)</th><td class="text-success">{{ comparison.success_count }}</td></tr>
+                        <tr><th>Failed (status not OK)</th><td class="text-danger">{{ comparison.failed_count }}</td></tr>
+                        {% endif %}
+                        <tr><th>Missing in Results</th><td class="text-danger">{{ comparison.missing_count }}</td></tr>
+                        <tr><th>Extra in Results</th><td class="text-warning">{{ comparison.extra_count }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if comparison.missing_keys %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle text-danger me-2"></i>Missing in Results ({{ comparison.missing_keys|length }})
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px;">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Source Key</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for key in comparison.missing_keys[:100] %}
+                            <tr><td><code>{{ key }}</code></td></tr>
+                            {% endfor %}
+                            {% if comparison.missing_keys|length > 100 %}
+                            <tr class="table-light"><td>... and {{ comparison.missing_keys|length - 100 }} more</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if comparison.failed_keys %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-x-circle text-danger me-2"></i>Failed Status ({{ comparison.failed_keys|length }})
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px;">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Key</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for key, status in comparison.failed_keys[:100] %}
+                            <tr><td><code>{{ key }}</code></td><td class="text-danger">{{ status }}</td></tr>
+                            {% endfor %}
+                            {% if comparison.failed_keys|length > 100 %}
+                            <tr class="table-light"><td colspan="2">... and {{ comparison.failed_keys|length - 100 }} more</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if comparison.extra_keys %}
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-question-circle text-warning me-2"></i>Extra in Results ({{ comparison.extra_keys|length }})
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px;">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr><th>Results Key</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for key in comparison.extra_keys[:100] %}
+                            <tr><td><code>{{ key }}</code></td></tr>
+                            {% endfor %}
+                            {% if comparison.extra_keys|length > 100 %}
+                            <tr class="table-light"><td>... and {{ comparison.extra_keys|length - 100 }} more</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Data files (keep structure, ignore contents)
+data/input/*.csv
+data/output/*.xml
+data/jobs.db
+data/mapping_file_pairs.json
+
+# Keep sample files
+!data/input/sample_*.csv
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

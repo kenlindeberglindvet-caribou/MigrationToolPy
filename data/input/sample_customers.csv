@@ -1,0 +1,11 @@
+CustomerId,FirstName,LastName,Email,Country,JoinDate,Balance
+1001,John,Smith,john.smith@email.com,US,2023-01-15,1250.50
+1002,Marie,Dupont,marie.dupont@email.com,FR,2023-02-20,875.25
+1003,Hans,Mueller,hans.mueller@email.com,DE,2023-03-10,2100.00
+1004,Sofia,Garcia,sofia.garcia@email.com,ES,2023-04-05,450.75
+1005,Yuki,Tanaka,yuki.tanaka@email.com,JP,2023-05-18,3200.00
+1006,Emma,Johnson,emma.johnson@email.com,UK,2023-06-22,1875.50
+1007,Carlos,Rodriguez,carlos.r@email.com,MX,2023-07-30,625.00
+1008,Anna,Kowalski,anna.k@email.com,PL,2023-08-15,1500.25
+1009,Li,Wei,li.wei@email.com,CN,2023-09-01,4500.00
+1010,Sarah,Williams,,US,2023-10-12,750.50

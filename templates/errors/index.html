@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Errors - Migration Tool{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Error Monitoring</h1>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <form method="GET">
+            <label class="form-label">Select Job</label>
+            <select name="job_id" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Select Job --</option>
+                {% for job in jobs %}
+                <option value="{{ job.id }}" {{ 'selected' if selected_job_id == job.id else '' }}>
+                    {{ job.mapping_name }} - {{ job.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+{% if errors %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-exclamation-triangle me-2"></i>Errors ({{ errors|length }})
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height: 500px;">
+            <table class="table table-hover mb-0">
+                <thead class="table-light sticky-top">
+                    <tr>
+                        <th style="width: 80px;">Row</th>
+                        <th style="width: 100px;">Category</th>
+                        <th style="width: 150px;">Field</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody style="font-family: monospace; font-size: 0.85rem;">
+                    {% for error in errors %}
+                    <tr>
+                        <td>{{ error.row_number }}</td>
+                        <td><span class="badge bg-{{ 'secondary' if error.category.value == 'parse' else 'warning' if error.category.value == 'validation' else 'info' if error.category.value == 'transform' else 'danger' }}">{{ error.category.value }}</span></td>
+                        <td><code>{{ error.field_name or '-' }}</code></td>
+                        <td>{{ error.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% elif selected_job_id %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle fs-1 text-success"></i>
+        <h4 class="mt-3">No errors for this job</h4>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-search fs-1 text-muted"></i>
+        <h4 class="mt-3">Select a job to view errors</h4>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Mapping-File Pairs - Migration Tool{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Mapping-File Pairs</h1>
+    <a href="{{ url_for('pairs_editor') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-2"></i>New Pair
+    </a>
+</div>
+
+<p class="text-muted mb-4">Configure persistent connections between mappings and input files. These pairs can be used when creating new jobs.</p>
+
+{% if pairs %}
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Mapping</th>
+                    <th>Input File</th>
+                    <th>Description</th>
+                    <th style="width: 150px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pair in pairs %}
+                <tr>
+                    <td><strong>{{ pair.name }}</strong></td>
+                    <td>
+                        {% if pair.mapping_id in mappings %}
+                        <span class="text-success"><i class="bi bi-check-circle me-1"></i>{{ mappings[pair.mapping_id] }}</span>
+                        {% else %}
+                        <span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>{{ pair.mapping_name }} (missing)</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if pair.input_filename in input_files %}
+                        <code class="text-success">{{ pair.input_filename }}</code>
+                        {% else %}
+                        <code class="text-danger">{{ pair.input_filename }} (missing)</code>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">{{ pair.description or '-' }}</td>
+                    <td>
+                        <a href="{{ url_for('pairs_editor', id=pair.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('pairs_delete', id=pair.id) }}" class="d-inline" onsubmit="return confirm('Delete this pair?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-link-45deg fs-1 text-muted"></i>
+        <h4 class="mt-3">No mapping-file pairs configured</h4>
+        <p class="text-muted">Create pairs to quickly run jobs with pre-configured mapping and file combinations.</p>
+        <a href="{{ url_for('pairs_editor') }}" class="btn btn-primary mt-2">
+            <i class="bi bi-plus-circle me-2"></i>Create First Pair
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

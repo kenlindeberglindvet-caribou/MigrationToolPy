@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}New Job - Migration Tool{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>New Job</h1>
+</div>
+
+<form method="POST">
+    <div class="row">
+        <div class="col-md-8">
+            {% if pairs %}
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-link-45deg me-2"></i>Use Configured Pairs (Recommended)</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select Mapping-File Pairs <small class="text-muted">(select one or more)</small></label>
+                        <select name="pair_ids" class="form-select" multiple size="6" id="pairSelect">
+                            {% for pair in pairs %}
+                            <option value="{{ pair.id }}">{{ pair.name }} ({{ pair.mapping_name }} + {{ pair.input_filename }})</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Hold Ctrl (Cmd on Mac) to select multiple pairs. Each pair creates one job.</small>
+                    </div>
+                    <a href="{{ url_for('pairs_list') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-gear me-1"></i>Manage Pairs
+                    </a>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <a class="text-decoration-none" data-bs-toggle="collapse" href="#manualSelection" role="button">
+                        <i class="bi bi-chevron-down me-2"></i>Or Select Manually (Advanced)
+                    </a>
+                </div>
+                <div class="collapse" id="manualSelection">
+                    <div class="card-body">
+            {% else %}
+            <div class="card mb-4">
+                <div class="card-header">Job Configuration</div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Tip:</strong> <a href="{{ url_for('pairs_list') }}">Configure mapping-file pairs</a> for frequently used combinations.
+                    </div>
+            {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label">Mapping *</label>
+                        <select name="mapping_id" class="form-select" id="mappingSelect">
+                            <option value="">-- Select Mapping --</option>
+                            {% for mapping in mappings %}
+                            <option value="{{ mapping.id }}" {{ 'selected' if selected_mapping_id == mapping.id else '' }}>{{ mapping.name }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not mappings %}
+                        <small class="text-muted"><a href="{{ url_for('mappings_editor') }}">Create a mapping first</a></small>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Input Files * <small class="text-muted">(select one or more)</small></label>
+                        <select name="input_files" class="form-select" multiple size="6" id="fileSelect">
+                            {% for file in input_files %}
+                            <option value="{{ file }}">{{ file }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not input_files %}
+                        <small class="text-muted">No CSV files in input folder</small>
+                        {% else %}
+                        <small class="text-muted">Hold Ctrl (Cmd on Mac) to select multiple files</small>
+                        {% endif %}
+                    </div>
+            {% if pairs %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card mb-4">
+                <div class="card-header">Output Options</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Output File Name Prefix</label>
+                        <div class="input-group">
+                            <input type="text" name="output_prefix" class="form-control" placeholder="output">
+                            <span class="input-group-text">.xml</span>
+                        </div>
+                        <small class="text-muted">Leave blank to use input filename. For multiple files, each output gets a unique name.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Batch Size</label>
+                        <input type="number" name="batch_size" class="form-control" value="1000" min="100" max="10000" step="100">
+                        <small class="text-muted">Rows per progress update</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{{ url_for('jobs_list') }}" class="btn btn-outline-secondary me-2">Cancel</a>
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-play-fill me-2"></i>Start Job
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Clear manual selection when pairs are selected, and vice versa
+document.addEventListener('DOMContentLoaded', function() {
+    const pairSelect = document.getElementById('pairSelect');
+    const mappingSelect = document.getElementById('mappingSelect');
+    const fileSelect = document.getElementById('fileSelect');
+
+    if (pairSelect && mappingSelect && fileSelect) {
+        pairSelect.addEventListener('change', function() {
+            if (this.selectedOptions.length > 0) {
+                mappingSelect.value = '';
+                for (let option of fileSelect.options) {
+                    option.selected = false;
+                }
+            }
+        });
+
+        mappingSelect.addEventListener('change', function() {
+            if (this.value) {
+                for (let option of pairSelect.options) {
+                    option.selected = false;
+                }
+            }
+        });
+
+        fileSelect.addEventListener('change', function() {
+            if (this.selectedOptions.length > 0) {
+                for (let option of pairSelect.options) {
+                    option.selected = false;
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

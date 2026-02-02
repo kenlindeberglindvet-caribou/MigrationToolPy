@@ -1,0 +1,88 @@
+{
+  "id": "sample-customer-mapping",
+  "name": "Customer Export",
+  "description": "Maps customer CSV data to XML format for export",
+  "csvSettings": {
+    "delimiter": ",",
+    "encoding": "UTF-8",
+    "hasHeaderRow": true,
+    "quoteCharacter": "\"",
+    "trimFields": true
+  },
+  "xmlSettings": {
+    "rootElement": "Customers",
+    "rowElement": "Customer",
+    "namespace": null,
+    "namespacePrefix": null,
+    "encoding": "UTF-8",
+    "indentOutput": true
+  },
+  "fields": [
+    {
+      "sourceColumn": "CustomerId",
+      "targetPath": "id",
+      "targetType": "attribute",
+      "transform": null,
+      "lookupTableId": null,
+      "required": true,
+      "defaultValue": null
+    },
+    {
+      "sourceColumn": "FirstName",
+      "targetPath": "Name/First",
+      "targetType": "element",
+      "transform": "capitalize",
+      "lookupTableId": null,
+      "required": true,
+      "defaultValue": null
+    },
+    {
+      "sourceColumn": "LastName",
+      "targetPath": "Name/Last",
+      "targetType": "element",
+      "transform": "uppercase",
+      "lookupTableId": null,
+      "required": true,
+      "defaultValue": null
+    },
+    {
+      "sourceColumn": "Email",
+      "targetPath": "Contact/Email",
+      "targetType": "element",
+      "transform": "lowercase",
+      "lookupTableId": null,
+      "required": false,
+      "defaultValue": "no-email@example.com"
+    },
+    {
+      "sourceColumn": "Country",
+      "targetPath": "Contact/Country",
+      "targetType": "element",
+      "transform": null,
+      "lookupTableId": "country-codes",
+      "required": false,
+      "defaultValue": "Unknown"
+    },
+    {
+      "sourceColumn": "JoinDate",
+      "targetPath": "JoinDate",
+      "targetType": "element",
+      "transform": "date:yyyy-MM-dd",
+      "lookupTableId": null,
+      "required": false,
+      "defaultValue": null
+    },
+    {
+      "sourceColumn": "Balance",
+      "targetPath": "Balance",
+      "targetType": "element",
+      "transform": "number:N2",
+      "lookupTableId": null,
+      "required": false,
+      "defaultValue": "0.00"
+    }
+  ],
+  "lookupTables": [],
+  "createdAt": "2024-01-15T10:00:00Z",
+  "modifiedAt": "2024-01-15T10:00:00Z"
+}

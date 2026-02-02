@@ -1,0 +1,11 @@
+ProductCode,ProductName,Category,Price,Stock,Status
+PRD-001,Laptop Pro 15,Electronics,1299.99,50,active
+PRD-002,Wireless Mouse,Electronics,29.99,200,active
+PRD-003,Office Chair,Furniture,349.50,75,active
+PRD-004,USB-C Hub,Electronics,49.99,150,active
+PRD-005,Standing Desk,Furniture,599.00,30,active
+PRD-006,Mechanical Keyboard,Electronics,129.99,100,active
+PRD-007,Monitor 27inch,Electronics,399.99,45,discontinued
+PRD-008,Desk Lamp,Furniture,59.99,80,active
+PRD-009,Webcam HD,Electronics,79.99,120,active
+PRD-010,Ergonomic Mouse,Electronics,89.99,90,active

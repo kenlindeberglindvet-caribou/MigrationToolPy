@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Job Details - Migration Tool{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Job Details</h1>
+    <a href="{{ url_for('jobs_list') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-2"></i>Back to Jobs
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>Job Information</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>ID:</strong> <code>{{ job.id }}</code></p>
+                        <p><strong>Mapping:</strong> {{ job.mapping_name }}</p>
+                        <p><strong>Input:</strong> <code>{{ job.input_file_path.split('/')[-1].split('\\')[-1] }}</code></p>
+                        <p><strong>Output:</strong> <code>{{ job.output_file_path.split('/')[-1].split('\\')[-1] }}</code></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Created:</strong> {{ job.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        <p><strong>Started:</strong> {{ job.started_at.strftime('%Y-%m-%d %H:%M:%S') if job.started_at else '-' }}</p>
+                        <p><strong>Completed:</strong> {{ job.completed_at.strftime('%Y-%m-%d %H:%M:%S') if job.completed_at else '-' }}</p>
+                        {% if job.completed_at and job.started_at %}
+                        <p><strong>Duration:</strong> {{ "%.2f"|format((job.completed_at - job.started_at).total_seconds()) }}s</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-speedometer2 me-2"></i>Progress</span>
+                <span class="badge fs-6 bg-{{ 'success' if job.status == JobStatus.COMPLETED else 'primary' if job.status == JobStatus.RUNNING else 'danger' if job.status == JobStatus.FAILED else 'secondary' }}">
+                    {{ job.status.value }}
+                </span>
+            </div>
+            <div class="card-body">
+                {% if job.total_rows > 0 %}
+                {% set percent = (job.processed_rows / job.total_rows * 100) %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Progress</span>
+                        <span>{{ job.processed_rows }} / {{ job.total_rows }} rows ({{ "%.1f"|format(percent) }}%)</span>
+                    </div>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar {{ 'bg-warning' if job.failed_rows > 0 else 'bg-success' }}" style="width: {{ percent }}%"></div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="border rounded p-3">
+                            <h3 class="mb-0 text-primary">{{ job.total_rows }}</h3>
+                            <small class="text-muted">Total Rows</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3">
+                            <h3 class="mb-0 text-success">{{ job.successful_rows }}</h3>
+                            <small class="text-muted">Successful</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3">
+                            <h3 class="mb-0 text-danger">{{ job.failed_rows }}</h3>
+                            <small class="text-muted">Failed</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if job.error_message %}
+        <div class="alert alert-danger">
+            <h5><i class="bi bi-exclamation-triangle me-2"></i>Error</h5>
+            <pre class="mb-0">{{ job.error_message }}</pre>
+        </div>
+        {% endif %}
+
+        {% if errors %}
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle me-2"></i>Errors ({{ errors|length }})
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Row</th>
+                            <th>Field</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody style="font-size: 0.85rem;">
+                        {% for error in errors %}
+                        <tr>
+                            <td>{{ error.row_number }}</td>
+                            <td><code>{{ error.field_name or '-' }}</code></td>
+                            <td>{{ error.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning me-2"></i>Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if job.status == JobStatus.COMPLETED %}
+                    <a href="{{ url_for('reconciliation', job_id=job.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-clipboard-check me-2"></i>View Reconciliation
+                    </a>
+                    {% endif %}
+                    {% if job.failed_rows > 0 %}
+                    <a href="{{ url_for('errors_list', job_id=job.id) }}" class="btn btn-outline-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>View Errors ({{ job.failed_rows }})
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if job.status.value == 'running' or job.status.value == 'pending' %}
+<script>
+function refreshStatus() {
+    fetch('/api/job/{{ job.id }}')
+        .then(r => r.json())
+        .then(data => {
+            if (data.status === 'completed' || data.status === 'failed') {
+                location.reload();
+            }
+        });
+}
+setInterval(refreshStatus, 2000);
+</script>
+{% endif %}
+{% endblock %}

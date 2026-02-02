@@ -1,0 +1,79 @@
+{
+  "id": "sample-product-mapping",
+  "name": "Product Catalog Export",
+  "description": "Maps product CSV data to XML format for catalog export",
+  "csvSettings": {
+    "delimiter": ",",
+    "encoding": "UTF-8",
+    "hasHeaderRow": true,
+    "quoteCharacter": "\"",
+    "trimFields": true
+  },
+  "xmlSettings": {
+    "rootElement": "ProductCatalog",
+    "rowElement": "Product",
+    "namespace": null,
+    "namespacePrefix": null,
+    "encoding": "UTF-8",
+    "indentOutput": true
+  },
+  "fields": [
+    {
+      "sourceColumn": "ProductCode",
+      "targetPath": "sku",
+      "targetType": "attribute",
+      "transform": null,
+      "lookupTableId": null,
+      "required": true,
+      "defaultValue": null
+    },
+    {
+      "sourceColumn": "Status",
+      "targetPath": "status",
+      "targetType": "attribute",
+      "transform": null,
+      "lookupTableId": "product-status",
+      "required": false,
+      "defaultValue": "Unknown"
+    },
+    {
+      "sourceColumn": "ProductName",
+      "targetPath": "Name",
+      "targetType": "element",
+      "transform": null,
+      "lookupTableId": null,
+      "required": true,
+      "defaultValue": null
+    },
+    {
+      "sourceColumn": "Category",
+      "targetPath": "Category",
+      "targetType": "element",
+      "transform": "uppercase",
+      "lookupTableId": null,
+      "required": false,
+      "defaultValue": "Uncategorized"
+    },
+    {
+      "sourceColumn": "Price",
+      "targetPath": "Pricing/ListPrice",
+      "targetType": "element",
+      "transform": "number:F2",
+      "lookupTableId": null,
+      "required": true,
+      "defaultValue": "0.00"
+    },
+    {
+      "sourceColumn": "Stock",
+      "targetPath": "Inventory/Quantity",
+      "targetType": "element",
+      "transform": null,
+      "lookupTableId": null,
+      "required": false,
+      "defaultValue": "0"
+    }
+  ],
+  "lookupTables": [],
+  "createdAt": "2024-01-15T10:00:00Z",
+  "modifiedAt": "2024-01-15T10:00:00Z"
+}

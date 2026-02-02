@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Transform Report - Migration Tool{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Transform Report</h1>
+<p class="text-muted mb-4">View the results of completed transformation jobs.</p>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <form method="GET">
+            <label class="form-label">Select Completed Job</label>
+            <select name="job_id" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Select Job --</option>
+                {% for job in jobs %}
+                <option value="{{ job.id }}" {{ 'selected' if selected_job_id == job.id else '' }}>
+                    {{ job.mapping_name }} - {{ job.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    {% if job.failed_rows > 0 %}({{ job.failed_rows }} errors){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+{% if result %}
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card {{ 'success' if result.is_reconciled else 'warning' }}">
+            <div class="card-body text-center">
+                {% if result.is_reconciled %}
+                <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                <h5 class="mt-2 mb-0">Reconciled</h5>
+                {% else %}
+                <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
+                <h5 class="mt-2 mb-0">Mismatched</h5>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card primary">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Source Rows</h5>
+                <h2 class="mb-0">{{ result.source_rows }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Successful</h5>
+                <h2 class="mb-0">{{ result.successful }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card danger">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Failed</h5>
+                <h2 class="mb-0">{{ result.failed }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-list-check me-2"></i>Summary</div>
+    <div class="card-body">
+        <table class="table">
+            <tbody>
+                <tr><th>Source Row Count</th><td>{{ result.source_rows }}</td></tr>
+                <tr><th>Successfully Processed</th><td class="text-success">{{ result.successful }}</td></tr>
+                <tr><th>Failed</th><td class="text-danger">{{ result.failed }}</td></tr>
+                <tr><th>Status</th><td>{{ 'Fully Reconciled' if result.is_reconciled else 'Has Mismatches' }}</td></tr>
+            </tbody>
+        </table>
+        {% if result.failed > 0 %}
+        <a href="{{ url_for('errors_list', job_id=selected_job_id) }}" class="btn btn-outline-warning">
+            <i class="bi bi-exclamation-triangle me-2"></i>View Errors
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% elif not jobs %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-clipboard-check fs-1 text-muted"></i>
+        <h4 class="mt-3">No completed jobs</h4>
+        <p class="text-muted">Complete a transformation job to view reconciliation.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

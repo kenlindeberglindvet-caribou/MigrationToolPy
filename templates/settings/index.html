@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Settings - Migration Tool{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Settings</h1>
+
+<form method="POST">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-folder me-2"></i>Directory Configuration</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Input Directory</label>
+                        <input type="text" name="input_dir" class="form-control" value="{{ settings.input_dir }}" placeholder="Path to source CSV files">
+                        <small class="text-muted">Directory where source CSV files are located</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Output Directory</label>
+                        <input type="text" name="output_dir" class="form-control" value="{{ settings.output_dir }}" placeholder="Path for generated XML files">
+                        <small class="text-muted">Directory where generated XML files will be saved</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mappings Directory</label>
+                        <input type="text" name="mappings_dir" class="form-control" value="{{ settings.mappings_dir }}" placeholder="Path for mapping configurations">
+                        <small class="text-muted">Directory for storing mapping configuration files</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Lookups Directory</label>
+                        <input type="text" name="lookups_dir" class="form-control" value="{{ settings.lookups_dir }}" placeholder="Path for lookup tables">
+                        <small class="text-muted">Directory for storing lookup table files</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-info-circle me-2"></i>Current Paths</div>
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr><th style="width: 150px;">Input</th><td><code>{{ settings.input_dir }}</code></td><td><span class="badge {{ 'bg-success' if input_exists else 'bg-danger' }}">{{ 'exists' if input_exists else 'not found' }}</span></td></tr>
+                            <tr><th>Output</th><td><code>{{ settings.output_dir }}</code></td><td><span class="badge {{ 'bg-success' if output_exists else 'bg-danger' }}">{{ 'exists' if output_exists else 'not found' }}</span></td></tr>
+                            <tr><th>Mappings</th><td><code>{{ settings.mappings_dir }}</code></td><td><span class="badge {{ 'bg-success' if mappings_exists else 'bg-danger' }}">{{ 'exists' if mappings_exists else 'not found' }}</span></td></tr>
+                            <tr><th>Lookups</th><td><code>{{ settings.lookups_dir }}</code></td><td><span class="badge {{ 'bg-success' if lookups_exists else 'bg-danger' }}">{{ 'exists' if lookups_exists else 'not found' }}</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check-lg me-2"></i>Save Settings
+    </button>
+</form>
+{% endblock %}

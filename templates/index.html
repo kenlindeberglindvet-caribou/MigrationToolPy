@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Migration Tool{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Dashboard</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card primary">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Mappings</h5>
+                <h2 class="mb-0">{{ mapping_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Completed Jobs</h5>
+                <h2 class="mb-0">{{ completed_job_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Pending Files</h5>
+                <h2 class="mb-0">{{ input_file_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card danger">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Failed Jobs</h5>
+                <h2 class="mb-0">{{ failed_job_count }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2"></i>Recent Jobs</span>
+                <a href="{{ url_for('jobs_list') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if jobs %}
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mapping</th>
+                            <th>Status</th>
+                            <th>Progress</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in jobs %}
+                        <tr>
+                            <td>{{ job.mapping_name }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if job.status.value == 'completed' else 'primary' if job.status.value == 'running' else 'danger' if job.status.value == 'failed' else 'secondary' }}">
+                                    {{ job.status.value }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if job.total_rows > 0 %}
+                                <div class="progress" style="height: 6px; width: 80px;">
+                                    <div class="progress-bar" style="width: {{ (job.processed_rows * 100 / job.total_rows)|int }}%"></div>
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-inbox fs-1"></i>
+                    <p class="mt-2 mb-0">No jobs yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-diagram-3 me-2"></i>Mappings</span>
+                <a href="{{ url_for('mappings_editor') }}" class="btn btn-sm btn-outline-primary">New Mapping</a>
+            </div>
+            <div class="card-body p-0">
+                {% if mappings %}
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Fields</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mapping in mappings[:5] %}
+                        <tr>
+                            <td><a href="{{ url_for('mappings_editor', id=mapping.id) }}">{{ mapping.name }}</a></td>
+                            <td>{{ mapping.fields|length }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-diagram-3 fs-1"></i>
+                    <p class="mt-2 mb-0">No mappings configured</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('mappings_editor') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-plus-lg me-2"></i>Create Mapping
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('jobs_new') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-play-fill me-2"></i>Start New Job
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('lookups_list') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-table me-2"></i>Manage Lookups
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('errors_list') }}" class="btn btn-outline-danger w-100 py-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>View Errors
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

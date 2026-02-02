@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if pair else 'New' }} Mapping-File Pair - Migration Tool{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>{{ 'Edit' if pair else 'New' }} Mapping-File Pair</h1>
+</div>
+
+<form method="POST">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">Pair Configuration</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Pair Name *</label>
+                        <input type="text" name="name" class="form-control" value="{{ pair.name if pair else '' }}" required placeholder="e.g., Customer Export Daily">
+                        <small class="text-muted">A descriptive name for this mapping-file combination</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mapping *</label>
+                        <select name="mapping_id" class="form-select" required>
+                            <option value="">-- Select Mapping --</option>
+                            {% for mapping in mappings %}
+                            <option value="{{ mapping.id }}" {{ 'selected' if pair and pair.mapping_id == mapping.id else '' }}>{{ mapping.name }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not mappings %}
+                        <small class="text-muted"><a href="{{ url_for('mappings_editor') }}">Create a mapping first</a></small>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Input File *</label>
+                        <select name="input_filename" class="form-select" required>
+                            <option value="">-- Select Input File --</option>
+                            {% for file in input_files %}
+                            <option value="{{ file }}" {{ 'selected' if pair and pair.input_filename == file else '' }}>{{ file }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not input_files %}
+                        <small class="text-muted">No CSV files in input folder</small>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="Optional description...">{{ pair.description if pair else '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{{ url_for('pairs_list') }}" class="btn btn-outline-secondary me-2">Cancel</a>
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-check-lg me-2"></i>Save Pair
+        </button>
+    </div>
+</form>
+{% endblock %}
